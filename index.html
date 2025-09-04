@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Morse Code ↔ English Converter</title>
+  <style>
+    :root {
+      --bg: #0f172a;        /* slate-900 */
+      --panel: #111827;     /* gray-900 */
+      --muted: #94a3b8;     /* slate-400 */
+      --text: #e5e7eb;      /* gray-200 */
+      --accent: #22d3ee;    /* cyan-400 */
+      --accent-2: #a78bfa;  /* violet-400 */
+      --ok: #10b981;        /* emerald-500 */
+      --warn: #f59e0b;      /* amber-500 */
+      --error: #ef4444;     /* red-500 */
+      --card: #0b1220;      /* deep panel */
+      --border: #1f2937;    /* gray-800 */
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+      background: radial-gradient(1200px 800px at 80% -10%, #1e293b 0%, #0b1220 50%, var(--bg) 100%);
+      color: var(--text);
+      display: grid; place-items: center;
+    }
+
+    .container {
+      width: min(1100px, 92vw);
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .title {
+      font-weight: 800; letter-spacing: .3px; font-size: clamp(20px, 3vw, 28px);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .badge { font-size: 12px; color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+
+    label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+    textarea {
+      width: 100%; min-height: 220px; resize: vertical; border-radius: 12px; padding: 12px 14px;
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      line-height: 1.45; font-size: 14px;
+    }
+    textarea:focus { outline: 2px solid color-mix(in oklab, var(--accent) 60%, transparent); }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    button {
+      border: 1px solid var(--border); background: #0a0f1d; color: var(--text); padding: 8px 12px; border-radius: 12px;
+      cursor: pointer; font-weight: 600; font-size: 14px;
+      transition: transform .05s ease, background .2s ease, border-color .2s ease;
+    }
+    button:hover { background: #0f1526; border-color: #2b3548; }
+    button:active { transform: translateY(1px); }
+    .primary { background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 45%, #0a0f1d), color-mix(in oklab, var(--accent-2) 45%, #0a0f1d)); border: 0; }
+    .ghost { background: transparent; }
+    .ok { background: color-mix(in oklab, var(--ok) 35%, #0a0f1d); border: 0; }
+    .warn { background: color-mix(in oklab, var(--warn) 35%, #0a0f1d); border: 0; }
+    .danger { background: color-mix(in oklab, var(--error) 35%, #0a0f1d); border: 0; }
+
+    .ref-card { grid-column: 1 / -1; }
+    .ref-table {
+      width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .ref-table th, .ref-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: center; font-size: 14px; }
+    .ref-table th { background: #0c1222; color: #c7d2fe; position: sticky; top: 0; }
+    .ref-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+
+    .footer { color: var(--muted); font-size: 12px; text-align: center; }
+
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .hint { font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+      textarea { min-height: 160px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="title">🔠 Morse Code ↔ English Converter <span class="badge">HTML • CSS • JavaScript</span></div>
+      <div class="actions">
+        <button id="swapBtn" class="ghost" title="Swap panes">⇄ Swap</button>
+        <button id="darkToggle" class="ghost" title="Toggle contrast">☾ Theme</button>
+      </div>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <div class="row"><label for="englishInput">English</label><span class="hint">Type letters, numbers & punctuation</span></div>
+        <textarea id="englishInput" placeholder="e.g., Hello World!"></textarea>
+        <div class="actions">
+          <button id="copyEng" class="primary">Copy</button>
+          <button id="clearEng" class="warn">Clear</button>
+          <button id="downloadEng" class="ghost">Download .txt</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row"><label for="morseInput">Morse Code</label><span class="hint">Use dot . dash -  |  single space between letters, slash / between words</span></div>
+        <textarea id="morseInput" placeholder="e.g., .... . .-.. .-.. --- / .-- --- .-. .-.. -.-."></textarea>
+        <div class="actions">
+          <button id="copyMorse" class="primary">Copy</button>
+          <button id="clearMorse" class="warn">Clear</button>
+          <button id="downloadMorse" class="ghost">Download .txt</button>
+          <button id="playMorse" class="ok" title="Play Morse audio">▶ Play</button>
+        </div>
+      </div>
+
+      <div class="card ref-card">
+        <div class="row"><label>Morse Reference</label><span class="hint">A–Z • 0–9 • Common punctuation</span></div>
+        <table class="ref-table" id="refTable">
+          <thead>
+            <tr><th>Char</th><th>Morse</th><th>Char</th><th>Morse</th><th>Char</th><th>Morse</th><th>Char</th><th>Morse</th></tr>
+          </thead>
+          <tbody id="refBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="footer">Tip: Use a single space between Morse letters and a slash <code>/</code> between words. • Audio is approximate timing.</p>
+  </main>
+
+  <script>
+    // --- Morse Maps ---
+    const ENGLISH_TO_MORSE = new Map([
+      // Letters
+      ['A','.-'], ['B','-...'], ['C','-.-.'], ['D','-..'], ['E','.'], ['F','..-.'], ['G','--.'], ['H','....'], ['I','..'], ['J','.---'],
+      ['K','-.-'], ['L','.-..'], ['M','--'], ['N','-.'], ['O','---'], ['P','.--.'], ['Q','--.-'], ['R','.-.'], ['S','...'], ['T','-'],
+      ['U','..-'], ['V','...-'], ['W','.--'], ['X','-..-'], ['Y','-.--'], ['Z','--..'],
+      // Digits
+      ['0','-----'], ['1','.----'], ['2','..---'], ['3','...--'], ['4','....-'], ['5','.....'], ['6','-....'], ['7','--...'], ['8','---..'], ['9','----.'],
+      // Common punctuation
+      ['.', '.-.-.-'], [',', '--..--'], ['?','..--..'], ['\'','.----.'], ['!','-.-.--'], ['/', '-..-.'], ['(', '-.--.'], [')', '-.--.-'],
+      ['&','.-...'], [':','---...'], [';','-.-.-.'], ['=','-...-'], ['+','.-.-.'], ['-','-....-'], ['_','..--.-'], ['"','.-..-.'], ['$','...-..-'], ['@','.--.-.'],
+      ['\n','/']
+    ]);
+
+    // Reverse map for decoding
+    const MORSE_TO_ENGLISH = new Map(Array.from(ENGLISH_TO_MORSE, a => [a[1], a[0]]));
+
+    // --- DOM Elements ---
+    const englishInput = document.getElementById('englishInput');
+    const morseInput   = document.getElementById('morseInput');
+    const refBody      = document.getElementById('refBody');
+
+    const copyEng = document.getElementById('copyEng');
+    const copyMorse = document.getElementById('copyMorse');
+    const clearEng = document.getElementById('clearEng');
+    const clearMorse = document.getElementById('clearMorse');
+    const downloadEng = document.getElementById('downloadEng');
+    const downloadMorse = document.getElementById('downloadMorse');
+    const playMorse = document.getElementById('playMorse');
+    const swapBtn = document.getElementById('swapBtn');
+    const darkToggle = document.getElementById('darkToggle');
+
+    // --- Populate Reference Table (4 columns x 2 per row) ---
+    (function buildRef() {
+      const entries = [
+        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch => [ch, ENGLISH_TO_MORSE.get(ch)]),
+        ...'0123456789'.split('').map(ch => [ch, ENGLISH_TO_MORSE.get(ch)])
+      ];
+      // Add a few punctuation rows
+      const punct = ['.', ',', '?', "'", '!', '/', '(', ')', '&', ':', ';', '=', '+', '-', '_', '"', '$', '@'];
+      punct.forEach(p => entries.push([p, ENGLISH_TO_MORSE.get(p)]));
+
+      // Render 4 pairs per row
+      for (let i = 0; i < entries.length; i += 4) {
+        const tr = document.createElement('tr');
+        for (let j = 0; j < 4; j++) {
+          const pair = entries[i + j];
+          if (pair) {
+            const [ch, morse] = pair;
+            const td1 = document.createElement('td'); td1.textContent = ch;
+            const td2 = document.createElement('td'); td2.textContent = morse || '';
+            tr.appendChild(td1); tr.appendChild(td2);
+          } else {
+            // Fill empty cells to keep grid neat
+            tr.appendChild(document.createElement('td'));
+            tr.appendChild(document.createElement('td'));
+          }
+        }
+        refBody.appendChild(tr);
+      }
+    })();
+
+    // --- Conversion Logic ---
+    function englishToMorse(text) {
+      return text
+        .replace(/\r/g, '')
+        .split('\n')
+        .map(line => line.split(' ').map(word =>
+          word.split('').map(ch => {
+            const key = ch.toUpperCase();
+            if (ENGLISH_TO_MORSE.has(key)) return ENGLISH_TO_MORSE.get(key);
+            // If unknown char, keep as-is wrapped in brackets
+            return `[${ch}]`;
+          }).join(' ')
+        ).join(' / '))
+        .join(' \n ');
+    }
+
+    function morseToEnglish(morse) {
+      // Normalize: allow multiple spaces and slashes as word separators
+      const lineSep = /\n+/;
+      const wordSep = /\s*\/\s*/; // slash with optional spaces
+      return morse
+        .replace(/\r/g, '')
+        .split(lineSep)
+        .map(line => line.trim().split(wordSep).map(word =>
+          word.trim().split(/\s+/).map(seq => {
+            if (MORSE_TO_ENGLISH.has(seq)) return MORSE_TO_ENGLISH.get(seq);
+            return seq ? `[${seq}]` : '';
+          }).join('')
+        ).join(' '))
+        .join('\n');
+    }
+
+    // Prevent circular updates by tracking source field
+    let active = null; // 'eng' | 'morse' | null
+
+    englishInput.addEventListener('input', () => {
+      if (active === 'morse') return; // ignore updates originating from morse
+      active = 'eng';
+      morseInput.value = englishToMorse(englishInput.value);
+      active = null;
+    });
+
+    morseInput.addEventListener('input', () => {
+      if (active === 'eng') return;
+      active = 'morse';
+      englishInput.value = morseToEnglish(morseInput.value);
+      active = null;
+    });
+
+    // --- Buttons ---
+    async function copyToClipboard(textarea) {
+      try {
+        await navigator.clipboard.writeText(textarea.value);
+        flash(textarea, 'Copied');
+      } catch (e) {
+        alert('Copy failed: ' + e.message);
+      }
+    }
+
+    function flash(el, label) {
+      const prev = el.style.outline;
+      el.style.outline = '2px solid ' + getComputedStyle(document.documentElement).getPropertyValue('--accent');
+      setTimeout(() => { el.style.outline = prev; }, 450);
+    }
+
+    copyEng.addEventListener('click', () => copyToClipboard(englishInput));
+    copyMorse.addEventListener('click', () => copyToClipboard(morseInput));
+
+    clearEng.addEventListener('click', () => { englishInput.value = ''; englishInput.dispatchEvent(new Event('input')); });
+    clearMorse.addEventListener('click', () => { morseInput.value = ''; morseInput.dispatchEvent(new Event('input')); });
+
+    function downloadText(filename, text) {
+      const blob = new Blob([text], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    downloadEng.addEventListener('click', () => downloadText('english.txt', englishInput.value));
+    downloadMorse.addEventListener('click', () => downloadText('morse.txt', morseInput.value));
+
+    swapBtn.addEventListener('click', () => {
+      const e = englishInput.value;
+      const m = morseInput.value;
+      englishInput.value = morseToEnglish(m);
+      morseInput.value = englishToMorse(e);
+    });
+
+    // --- Theme toggle (simple contrast swap) ---
+    let dark = true;
+    darkToggle.addEventListener('click', () => {
+      dark = !dark;
+      document.documentElement.style.setProperty('--bg', dark ? '#0f172a' : '#f7fafc');
+      document.documentElement.style.setProperty('--panel', dark ? '#111827' : '#ffffff');
+      document.documentElement.style.setProperty('--card', dark ? '#0b1220' : '#ffffff');
+      document.documentElement.style.setProperty('--text', dark ? '#e5e7eb' : '#0b0b0b');
+      document.documentElement.style.setProperty('--border', dark ? '#1f2937' : '#e5e7eb');
+      document.body.style.background = dark ?
+        'radial-gradient(1200px 800px at 80% -10%, #1e293b 0%, #0b1220 50%, var(--bg) 100%)' :
+        'linear-gradient(180deg, #f8fafc, #eef2f7)';
+    });
+
+    // --- Audio playback for Morse ---
+    function playMorseAudio(sequence) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = 600; // tone in Hz
+      o.connect(g); g.connect(ctx.destination);
+      o.start();
+
+      const unit = 0.08; // time unit in seconds (~80ms)
+      let t = ctx.currentTime + 0.05; // slight delay before start
+
+      function scheduleSilence(duration) {
+        g.gain.setValueAtTime(0.0, t);
+        t += duration;
+      }
+      function scheduleTone(duration) {
+        g.gain.setValueAtTime(0.2, t);
+        t += duration;
+        g.gain.setValueAtTime(0.0, t);
+      }
+
+      // Normalize spaces: split words by /, letters by space
+      const lines = sequence.replace(/\r/g,'').split(/\n+/);
+      lines.forEach((line, li) => {
+        const words = line.trim().split(/\s*\/\s*/);
+        words.forEach((word, wi) => {
+          const letters = word.trim().split(/\s+/);
+          letters.forEach((letter, i) => {
+            for (const ch of letter) {
+              if (ch === '.') scheduleTone(unit);        // dot = 1 unit
+              else if (ch === '-') scheduleTone(unit*3); // dash = 3 units
+              scheduleSilence(unit);                     // between symbols
+            }
+            if (i < letters.length - 1) scheduleSilence(unit*2); // between letters (total 3 units, 1 already added)
+          });
+          if (wi < words.length - 1) scheduleSilence(unit*4); // between words (total 7 units, 3 already added)
+        });
+        if (li < lines.length - 1) scheduleSilence(unit*7);
+      });
+
+      o.stop(t + 0.05);
+    }
+
+    playMorse.addEventListener('click', () => {
+      const seq = morseInput.value.trim();
+      if (!seq) { alert('Nothing to play. Enter Morse code first.'); return; }
+      playMorseAudio(seq);
+    });
+
+    // Seed example
+    englishInput.value = 'Hello World!';
+    englishInput.dispatchEvent(new Event('input'));
+  </script>
+</body>
+</html>
